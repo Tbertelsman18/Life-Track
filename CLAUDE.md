@@ -33,7 +33,7 @@ See README.md for the file map. Bump `VERSION` in `sw.js` and `APP_VERSION` in `
   title, status underneath) so they look important; Radar and Ideas stay simple rows. No "drag to
   reorder" hint text anywhere: the owner knows how.
 - Unfinished one-time tasks from earlier days get a "Not finished" box on today: Move to today, Not completed
-  (task leaves the lists but is tracked: `missed` flag, shown in Settings → Pushed off & not completed) or Delete.
+  (task leaves the lists but is tracked: `missed` flag, shown in History → Most pushed off → See all) or Delete.
 - **Ideas** live in Projects as a fourth segment (Active · Radar · Ideas · Done; quick-add bar at the top), kept separate from tasks. The + button is only for
   Task / Event / Recurring, and it only shows on the Planner tab.
 - **To Schedule** tab (`js/schedule.js`): things that need a day but can't get one yet. They're plain undated tasks
@@ -42,6 +42,9 @@ See README.md for the file map. Bump `VERSION` in `sw.js` and `APP_VERSION` in `
 - **Section scorecard** (top of History, `sectionScorecard` in more.js, `sectionWeek` in store.js): per Section, planned vs done
   (tasks + recurring tasks), pushed off, and trend vs the 4 weeks before. Weeks run Mon–Sun. The owner is testing it: History only,
   nothing on the Planner. A later idea, not built: weekly targets per Section (e.g. Exercise 4/week).
+- **Settings** was trimmed at the owner's request: no Sunday Planning, no backup hint text, no Pushed off & not completed row
+  (still reachable from History), no Recurring tasks row (edit them from the Planner), no default view (the app always opens on Day).
+  Kansas basketball stays in Settings for now.
 - Bottom tabs: **Planner** (was Home) · **To Schedule** · **Projects** · **Settings** (was More; still holds backup,
   planning, history, sections, info, etc.). Internally the tabs are still 'home' and 'more'.
 - **Projects**: cards show days in progress (`startedAt`, set when status first becomes In progress; older

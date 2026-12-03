@@ -9,7 +9,7 @@ import { paintScene, currentScene, SCENES } from './scene.js';
 import { syncKU } from './ku.js';
 
 // Shown at the bottom of More, so you can tell which version is loaded.
-export const APP_VERSION = '1.69 (Dec 3)';
+export const APP_VERSION = '1.70 (Dec 3)';
 
 // The line under "Kansas basketball games" in Settings
 function kuStatus(st) {
@@ -31,11 +31,6 @@ export function renderMore() {
       ${icon('chev-right')}
     </button></li>`).join('');
 
-  const dv = data.settings.defaultView;
-  const viewSeg = ['day', 'week', 'month'].map((v) => `
-    <button class="seg-btn ${dv === v ? 'on' : ''}" data-action="set-default-view" data-view="${v}">
-      ${v[0].toUpperCase() + v.slice(1)}</button>`).join('');
-
   const lb = data.settings.lastBackup;
   const lbDays = lb ? D.daysBetween(D.keyOfISO(lb), D.todayKey()) : null;
   const backupNote = lb ? `Last backup: ${lbDays === 0 ? 'today' : lbDays === 1 ? 'yesterday' : `${lbDays} days ago`}` : 'No backup yet';
@@ -49,18 +44,14 @@ export function renderMore() {
           <span class="row-value ${lbDays === null || lbDays > 7 ? 'warn' : ''}">${backupNote}</span></button></li>
         <li><button class="row" data-action="import">${icon('download')}<span class="row-label">Import backup</span></button></li>
       </ul>
-      <p class="hint">Saves a backup file. Choose <b>Save to Files</b> and pick iCloud Drive to keep it safe.
-      Import replaces everything in the app with the backup you choose.</p>
 
       <h3 class="group-label">Plan &amp; review</h3>
       <ul class="group">
-        <li><button class="row" data-action="open-planning">${icon('calendar')}<span class="row-label">Sunday Planning</span>${icon('chev-right')}</button></li>
         <li><button class="row" data-action="open-history">${icon('chart')}<span class="row-label">History</span>${icon('chev-right')}</button></li>
         <li><button class="row" data-action="open-repeating">${icon('repeat')}<span class="row-label">Repeating tasks</span>
           <span class="row-value">${S.repeatingTasks().length}</span>${icon('chev-right')}</button></li>
         <li><button class="row" data-action="open-info">${icon('info')}<span class="row-label">Info</span>
           <span class="row-value">${data.info.length}</span>${icon('chev-right')}</button></li>
-        <li><button class="row" data-action="open-pushed">${icon('turtle')}<span class="row-label">Pushed off &amp; not completed</span>${icon('chev-right')}</button></li>
       </ul>
 
       <h3 class="group-label">Sections</h3>
@@ -77,18 +68,12 @@ export function renderMore() {
 
       <h3 class="group-label">Settings</h3>
       <div class="group pad">
-        <div class="setting-label">Default view when the app opens</div>
-        <div class="seg">${viewSeg}</div>
-      </div>
-      <div class="group pad">
         <div class="setting-label">Background</div>
         <div class="seg scene-seg">${SCENES.map(([id, label]) => `
           <button class="seg-btn ${currentScene() === id ? 'on' : ''}" data-action="set-scene" data-scene="${id}">${label}</button>`).join('')}</div>
         <p class="hint left">The sky follows the time of day: sunrise, daytime, sunset and night.</p>
       </div>
       <ul class="group">
-        <li><button class="row" data-action="edit-daily-check">${icon('check')}<span class="row-label">Recurring tasks</span>
-          <span class="row-value">${data.dailyCheck.items.length}</span>${icon('chev-right')}</button></li>
         <li><label class="row">🏀<span class="row-label">Kansas basketball games<small class="row-sub">${esc(kuStatus(data.settings))}</small></span>
           <input type="checkbox" class="switch" data-action="toggle-ku" ${data.settings.kuGames ? 'checked' : ''}></label></li>
       </ul>
@@ -408,7 +393,7 @@ export function renderRepeating() {
 export function renderPushed() {
   const missed = S.missedTasks(30);
   return `
-    ${pageHeader('Pushed off & not completed', { backLabel: 'Settings' })}
+    ${pageHeader('Pushed off & not completed', { backLabel: 'History' })}
     <div class="view-body">
       <section class="card">
         <h2 class="card-title">Not completed · last 30 days <span class="count">${missed.length}</span></h2>
@@ -532,7 +517,6 @@ export const moreActions = {
     }
     return false;
   },
-  'set-default-view': (el) => { S.setSetting('defaultView', el.dataset.view); return false; },
   'edit-daily-check': () => { ui.tab = 'home'; ui.page = null; ui.view = 'day'; ui.date = D.todayKey(); ui.checkEdit = true; },
   export: () => { doExport(); return false; },
   import: () => { doImport(); return false; },

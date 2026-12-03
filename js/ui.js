@@ -20,7 +20,7 @@ export function richText(s) {
 export const ui = {
   tab: 'home',
   page: null, // a sub-page, e.g. { type: 'project', id }
-  view: S.getData().settings.defaultView || 'day',
+  view: 'day', // the app always opens on the Day view
   date: D.todayKey(),
   miniOpen: false,
   miniMonth: D.todayKey(),

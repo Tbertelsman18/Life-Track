@@ -1172,7 +1172,7 @@ html.beach[data-scene="beach"][data-phase="night"] { background: #1f2640; }
 .sc-total { margin: 2px 0 4px; font-size: 15px; color: var(--text-2); }
 .sc-note { margin: 0 0 4px; font-size: 14px; color: var(--text-2); }
 .scorecard { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.scorecard li { display: flex; flex-direction: column; gap: 5px; }
+.scorecard > li { display: flex; flex-direction: column; gap: 5px; }
 .sc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; }
 .sc-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .sc-num { white-space: nowrap; color: var(--text-2); font-size: 14px; }
@@ -1180,3 +1180,21 @@ html.beach[data-scene="beach"][data-phase="night"] { background: #1f2640; }
 .sc-sub:empty { display: none; }
 .sc-up { color: var(--good); font-size: 11px; }
 .sc-down { color: #d0573f; font-size: 11px; }
+.sc-nav { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 2px; }
+.sc-nav .card-title { margin: 0; }
+.sc-nav .icon-btn[disabled] { opacity: 0.25; }
+.sc-row { display: flex; flex-direction: column; gap: 5px; width: 100%; text-align: left; }
+.sc-num .chev-toggle { display: inline-flex; vertical-align: middle; margin-left: 2px; }
+.sc-num .chev-toggle .ic { width: 15px; height: 15px; }
+.sc-items { margin: 6px 0 2px; padding: 8px 12px; background: var(--fill); border-radius: 12px; }
+.sc-items ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.sc-it-head { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 4px 0 2px; }
+.sc-items li { flex-direction: row; text-align: left; display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14.5px; }
+.sc-mark { display: inline-flex; flex: none; }
+.sc-mark .ic { width: 15px; height: 15px; }
+.sc-items li.ok .sc-mark { color: var(--good); }
+.sc-items li.miss .sc-mark { color: #d0573f; }
+.sc-it { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sc-rep { color: var(--muted); display: inline-flex; vertical-align: middle; }
+.sc-rep .ic { width: 12px; height: 12px; }
+.sc-it-n { font-size: 13px; color: var(--muted); white-space: nowrap; }

@@ -763,8 +763,8 @@ export function isChecked(itemId, key) {
 export function toggleCheck(itemId, key) {
   const day = data.dailyCheck.done[key] || (data.dailyCheck.done[key] = {});
   if (day[itemId]) delete day[itemId]; else day[itemId] = true;
-  // Keep only the last 120 days of check history
-  const cutoff = D.addDays(D.todayKey(), -120);
+  // Keep about two years of check history (History's Year view uses it)
+  const cutoff = D.addDays(D.todayKey(), -800);
   for (const k of Object.keys(data.dailyCheck.done)) if (k < cutoff) delete data.dailyCheck.done[k];
   save();
 }
@@ -1340,28 +1340,38 @@ export function backupFileName() {
 }
 
 // ---------- Section scorecard ----------
-// For one week (Monday `ws` through Sunday, only up to today), per Section:
-// how many tasks + recurring tasks were planned, how many got done, and how
-// many tasks were pushed off to a later day.
-export function sectionWeek(ws, today = D.todayKey()) {
-  const last = D.addDays(ws, 6) < today ? D.addDays(ws, 6) : today;
+// For a date range (only up to today), per Section: how many tasks + recurring
+// tasks were planned, how many got done, how many tasks were pushed off to a
+// later day, and each item (grouped by name) with its done / planned count.
+export function sectionStats(start, end, today = D.todayKey()) {
+  const last = end < today ? end : today;
   const rows = new Map();
   const row = (sectionId) => {
     const id = getSection(sectionId) ? sectionId : '';
-    if (!rows.has(id)) rows.set(id, { sectionId: id, planned: 0, done: 0, pushed: 0 });
+    if (!rows.has(id)) rows.set(id, { sectionId: id, planned: 0, done: 0, pushed: 0, items: new Map() });
     return rows.get(id);
   };
-  if (last < ws) return [];
-  for (let k = ws; k <= last; k = D.addDays(k, 1)) {
+  const count = (r, key, title, recurring, done) => {
+    r.planned++;
+    if (done) r.done++;
+    const it = r.items.get(key) || { title, recurring, planned: 0, done: 0 };
+    it.planned++;
+    if (done) it.done++;
+    r.items.set(key, it);
+  };
+  if (last < start) return [];
+  // Recurring-task check-offs used to be kept for only 120 days: don't count days older than what's kept
+  const checkKeys = Object.keys(data.dailyCheck.done).sort();
+  const checksFrom = checkKeys[0] || today;
+  for (let k = start; k <= last; k = D.addDays(k, 1)) {
     // Tasks (one-time and repeating), including ones marked "not completed"
     for (const t of data.tasks) {
       if (!occursOn(t, k)) continue;
       const done = !t.missed && isDoneOn(t, k);
       if (k === today && !done) continue; // today isn't over: only what's done counts so far
-      const r = row(t.sectionId);
-      r.planned++;
-      if (done) r.done++;
+      count(row(t.sectionId), t.repeat ? 't' + t.id : 'o' + t.id, t.title, Boolean(t.repeat), done);
     }
+    if (k < checksFrom) continue;
     // Recurring tasks: a once-a-week one counts as done if checked any day before it's due again
     for (const i of data.dailyCheck.items) {
       if (!routineScheduledOn(i, k)) continue;
@@ -1371,16 +1381,20 @@ export function sectionWeek(ws, today = D.todayKey()) {
         for (let d = D.addDays(k, 1); d < next && d <= today; d = D.addDays(d, 1)) if (isChecked(i.id, d)) { done = true; break; }
       }
       if (k === today && !done) continue;
-      const r = row(i.sectionId);
-      r.planned++;
-      if (done) r.done++;
+      count(row(i.sectionId), 'r' + i.id, i.title, true, done);
     }
   }
-  // Pushed off: moved from a day in this week to a later day (or to no day)
+  // Pushed off: moved from a day in this range to a later day (or to no day)
   for (const t of data.tasks) {
     for (const p of t.pushes || []) {
-      if (p.from >= ws && p.from <= last && (!p.to || p.to > p.from)) row(t.sectionId).pushed++;
+      if (p.from >= start && p.from <= last && (!p.to || p.to > p.from)) row(t.sectionId).pushed++;
     }
   }
-  return [...rows.values()].filter((r) => r.planned || r.pushed);
+  return [...rows.values()].filter((r) => r.planned || r.pushed)
+    .map((r) => ({ ...r, items: [...r.items.values()] }));
+}
+
+// One week, Monday `ws` through Sunday.
+export function sectionWeek(ws, today = D.todayKey()) {
+  return sectionStats(ws, D.addDays(ws, 6), today);
 }

@@ -9,7 +9,7 @@ import { paintScene, currentScene, SCENES } from './scene.js';
 import { syncKU } from './ku.js';
 
 // Shown at the bottom of More, so you can tell which version is loaded.
-export const APP_VERSION = '1.70 (Dec 3)';
+export const APP_VERSION = '1.71 (Dec 3)';
 
 // The line under "Kansas basketball games" in Settings
 function kuStatus(st) {
@@ -244,7 +244,7 @@ export function renderHistory() {
   return `
     ${pageHeader('History', { backLabel: 'Settings' })}
     <div class="view-body">
-      ${sectionScorecard(sel, thisWeek)}
+      ${sectionScorecard()}
       <section class="card">
         <h2 class="card-title">Tasks completed per week</h2>
         <div class="stat-row">
@@ -267,38 +267,73 @@ export function renderHistory() {
 
       ${gradeSummary()}
 
-      <section class="card">
-        <h2 class="card-title">Most pushed off</h2>
-        ${pushedList(5)}
-        <button class="add-inline" data-action="open-pushed">See all</button>
-      </section>
     </div>`;
 }
 
-// Section scorecard: for the chosen week, how much of what you planned in each
-// Section actually got done, how often it was pushed off, and the trend vs your
-// usual (the 4 weeks before). Shows which area is slipping.
-function sectionScorecard(ws, thisWeek) {
-  const rows = S.sectionWeek(ws);
+// Section scorecard: for a week, month or year, how much of what you planned in
+// each Section got done, how often it was pushed off, and the trend vs your usual.
+// Tap a Section to see which tasks got done and which didn't.
+function periodRange(period, anchor) {
+  if (period === 'month') {
+    const start = D.startOfMonth(anchor);
+    return { start, end: D.addDays(start, D.daysInMonth(start) - 1) };
+  }
+  if (period === 'year') return { start: anchor.slice(0, 4) + '-01-01', end: anchor.slice(0, 4) + '-12-31' };
+  const start = D.startOfWeek(anchor);
+  return { start, end: D.addDays(start, 6) };
+}
+// Move the anchor one period back (-1) or forward (+1)
+function shiftPeriod(period, anchor, n) {
+  if (period === 'month') return D.addMonths(D.startOfMonth(anchor), n);
+  if (period === 'year') return `${Number(anchor.slice(0, 4)) + n}-01-01`;
+  return D.addDays(D.startOfWeek(anchor), 7 * n);
+}
+function periodTitle(period, anchor, today) {
+  const { start } = periodRange(period, anchor);
+  const cur = periodRange(period, today).start === start;
+  if (period === 'month') return cur ? 'This month' : `${D.MONTH_NAMES[D.fromKey(start).getMonth()]} ${start.slice(0, 4)}`;
+  if (period === 'year') return cur ? 'This year' : start.slice(0, 4);
+  return cur ? 'This week' : 'Week of ' + D.formatMonthDay(start);
+}
+
+function sectionScorecard() {
+  const today = D.todayKey();
+  const period = ui.scPeriod || 'week';
+  const anchor = ui.scAnchor || today;
+  const { start, end } = periodRange(period, anchor);
+  const isNow = start <= today && today <= end;
+  const rows = S.sectionStats(start, end);
   const pct = (r) => (r.planned ? Math.round((r.done / r.planned) * 100) : null);
-  // Usual = the 4 weeks before this one, pooled
+
+  // Your usual = the 4 weeks / 3 months / 1 year before, pooled
+  const back = { week: 4, month: 3, year: 1 }[period];
   const usual = new Map();
-  for (let i = 1; i <= 4; i++) {
-    for (const r of S.sectionWeek(D.addDays(ws, -7 * i))) {
+  for (let i = 1; i <= back; i++) {
+    const r0 = periodRange(period, shiftPeriod(period, start, -i));
+    for (const r of S.sectionStats(r0.start, r0.end)) {
       const u = usual.get(r.sectionId) || { planned: 0, done: 0 };
       u.planned += r.planned; u.done += r.done;
       usual.set(r.sectionId, u);
     }
   }
+  const usualWord = { week: 'the 4 weeks before', month: 'the 3 months before', year: 'the year before' }[period];
+
   const name = (id) => S.getSection(id)?.name || 'No section';
   const color = (id) => S.getSection(id)?.color || 'var(--muted)';
-  const order = new Map(S.getData().sections.map((s, i) => [s.id, i]));
+  const order = new Map(S.getData().sections.map((x, i) => [x.id, i]));
   rows.sort((a, b) => (order.get(a.sectionId) ?? 99) - (order.get(b.sectionId) ?? 99));
 
-  const isNow = ws === thisWeek;
-  const title = `${isNow ? 'This week' : 'Week of ' + D.formatMonthDay(ws)} by section`;
-  if (!rows.length) return `<section class="card"><h2 class="card-title">${title}</h2>
-    <p class="empty small">Nothing planned${isNow ? ' yet' : ''} this week.</p></section>`;
+  const seg = [['week', 'Week'], ['month', 'Month'], ['year', 'Year']].map(([id, l]) => `
+    <button class="seg-btn ${period === id ? 'on' : ''}" data-action="sc-period" data-period="${id}">${l}</button>`).join('');
+  const nav = `<div class="sc-nav">
+      <button class="icon-btn" data-action="sc-shift" data-n="-1" aria-label="Earlier">${icon('chev-left')}</button>
+      <h2 class="card-title">${periodTitle(period, anchor, today)}</h2>
+      <button class="icon-btn" data-action="sc-shift" data-n="1" aria-label="Later" ${isNow ? 'disabled' : ''}>${icon('chev-right')}</button>
+    </div>`;
+  const head = `<div class="seg small">${seg}</div>${nav}`;
+
+  if (!rows.length) return `<section class="card">${head}
+    <p class="empty small">Nothing planned${isNow ? ' yet' : ''}.</p></section>`;
 
   // The one-line takeaway: lowest follow-through (2+ planned) and most pushed off
   const graded = rows.filter((r) => r.planned >= 2);
@@ -307,11 +342,25 @@ function sectionScorecard(ws, thisWeek) {
   const notes = [];
   if (low && pct(low) < 100) notes.push(`Lowest: <b>${esc(name(low.sectionId))}</b> (${pct(low)}%)`);
   if (most.pushed) notes.push(`Most pushed off: <b>${esc(name(most.sectionId))}</b> (${most.pushed})`);
-
   const tot = rows.reduce((a, r) => ({ planned: a.planned + r.planned, done: a.done + r.done }), { planned: 0, done: 0 });
 
+  // A Section's tasks: not done first (most missed on top), then done
+  const itemList = (r) => {
+    const missed = r.items.filter((it) => it.done < it.planned)
+      .sort((a, b) => (b.planned - b.done) - (a.planned - a.done) || a.title.localeCompare(b.title));
+    const done = r.items.filter((it) => it.done === it.planned).sort((a, b) => b.done - a.done || a.title.localeCompare(b.title));
+    const li = (it, ok) => `<li class="${ok ? 'ok' : 'miss'}">
+      <span class="sc-mark">${ok ? icon('check') : icon('x')}</span>
+      <span class="sc-it">${esc(it.title)}${it.recurring ? ` <span class="sc-rep">${icon('repeat')}</span>` : ''}</span>
+      ${it.planned > 1 ? `<span class="sc-it-n">${it.done} of ${it.planned}</span>` : ''}</li>`;
+    return `<div class="sc-items">
+      ${missed.length ? `<div class="sc-it-head">Not done · ${missed.length}</div><ul>${missed.map((it) => li(it, false)).join('')}</ul>` : ''}
+      ${done.length ? `<div class="sc-it-head">Done · ${done.length}</div><ul>${done.map((it) => li(it, true)).join('')}</ul>` : ''}
+    </div>`;
+  };
+
   return `<section class="card">
-    <h2 class="card-title">${title}</h2>
+    ${head}
     <p class="sc-total">${tot.done} of ${tot.planned} done${tot.planned ? ` · <b>${Math.round((tot.done / tot.planned) * 100)}%</b>` : ''}${isNow ? ' so far' : ''}</p>
     ${notes.length ? `<p class="sc-note">${notes.join(' · ')}</p>` : ''}
     <ul class="scorecard">${rows.map((r) => {
@@ -322,16 +371,21 @@ function sectionScorecard(ws, thisWeek) {
       if (p !== null && up !== null && Math.abs(p - up) >= 10) {
         trend = p > up ? `<span class="sc-up" aria-label="Up from your usual ${up}%">▲</span>` : `<span class="sc-down" aria-label="Down from your usual ${up}%">▼</span>`;
       }
+      const open = ui.scOpen === r.sectionId;
       return `<li>
-        <div class="sc-top">
-          <span class="sc-name"><i class="swatch" style="background:${color(r.sectionId)}"></i>${esc(name(r.sectionId))}</span>
-          <span class="sc-num">${r.done} of ${r.planned}${p !== null ? ` · <b>${p}%</b>` : ''} ${trend}</span>
-        </div>
-        <span class="hb-track"><i style="width:${p || 0}%;background:${color(r.sectionId)}"></i></span>
-        <span class="sc-sub">${[r.pushed ? `<span class="pushed">${r.pushed} pushed off</span>` : '', up !== null ? `usual ${up}%` : ''].filter(Boolean).join(' · ')}</span>
+        <button class="sc-row" data-action="sc-open" data-id="${r.sectionId}" aria-expanded="${open}">
+          <div class="sc-top">
+            <span class="sc-name"><i class="swatch" style="background:${color(r.sectionId)}"></i>${esc(name(r.sectionId))}</span>
+            <span class="sc-num">${r.done} of ${r.planned}${p !== null ? ` · <b>${p}%</b>` : ''} ${trend}
+              <span class="chev-toggle ${open ? 'open' : ''}">${icon('chev-right')}</span></span>
+          </div>
+          <span class="hb-track"><i style="width:${p || 0}%;background:${color(r.sectionId)}"></i></span>
+          <span class="sc-sub">${[r.pushed ? `<span class="pushed">${r.pushed} pushed off</span>` : '', up !== null ? `usual ${up}%` : ''].filter(Boolean).join(' · ')}</span>
+        </button>
+        ${open ? itemList(r) : ''}
       </li>`;
     }).join('')}</ul>
-    <p class="hint left">Counts tasks and recurring tasks${isNow ? " (today's count once you check them off)" : ''}. ▲▼ = 10%+ better or worse than your usual (the 4 weeks before). Tap a bar below to see another week.</p>
+    <p class="hint left">Tap a section to see what got done and what didn't. ▲▼ = 10%+ better or worse than your usual (${usualWord}).${isNow ? " Today counts once you check things off." : ''}</p>
   </section>`;
 }
 
@@ -497,7 +551,14 @@ export const moreActions = {
   'repeat-day': (el) => { S.toggleRepeatDay(el.dataset.id, Number(el.dataset.day)); return false; },
   'new-repeating': () => { openTaskSheet({ date: D.todayKey(), defaults: { repeat: { days: [D.weekday(D.todayKey())], until: null, doneDates: {}, skips: [] } } }); return false; },
   'open-pushed': () => { ui.tab = 'more'; go({ type: 'pushed', parent: ui.page }); return false; },
-  'history-week': (el) => { ui.historyWeek = el.dataset.week; },
+  'history-week': (el) => { ui.historyWeek = el.dataset.week; ui.scPeriod = 'week'; ui.scAnchor = el.dataset.week; ui.scOpen = null; },
+  'sc-period': (el) => { ui.scPeriod = el.dataset.period; ui.scAnchor = D.todayKey(); ui.scOpen = null; },
+  'sc-shift': (el) => {
+    const next = shiftPeriod(ui.scPeriod || 'week', ui.scAnchor || D.todayKey(), Number(el.dataset.n));
+    if (next > D.todayKey()) return false;
+    ui.scAnchor = next; ui.scOpen = null;
+  },
+  'sc-open': (el) => { ui.scOpen = ui.scOpen === el.dataset.id ? null : el.dataset.id; },
   'history-by': (el) => { ui.historyBy = el.dataset.by; },
   'edit-section': (el) => { openSectionSheet(el.dataset.id); return false; },
   'toggle-sections': () => { ui.sectionsOpen = !ui.sectionsOpen; },

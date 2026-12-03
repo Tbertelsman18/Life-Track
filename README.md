@@ -17,6 +17,8 @@ All six stages are built:
 
 ## Recent changes
 
+- **History, by section:** switch between **Week**, **Month** and **Year**, and use ‹ › to look back. Tap a Section to see which tasks were **not done** and which were **done** (repeating ones show "4 of 5"). The "Most pushed off" list is gone; each Section just shows how many times something in it was pushed off.
+
 - **Settings trimmed:** Sunday Planning, the backup hint text, Pushed off & not completed (still in History → See all), Recurring tasks (edit them on the Planner) and Default view are gone. The app always opens on Day.
 
 - **Section scorecard** (top of Settings → History, a test for now): for each Section, how much of what you planned that week (Mon–Sun) got done, how often it was pushed off, and ▲▼ when it's 10%+ better or worse than your usual (the 4 weeks before). A line at the top names the lowest Section and the most pushed off. Tap a bar in the weekly chart to see another week. Today only counts what you've checked off so far.

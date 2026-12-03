@@ -60,8 +60,11 @@ export function renderHome() {
 
 // A calm summary at the top of today.
 function renderSummary(key) {
-  const tasks = S.tasksOn(key);
-  const done = tasks.filter((t) => S.isDoneOn(t, key)).length;
+  // Count recurring tasks (Routines) too, so the number is the whole day.
+  const routines = S.routinesOn(key);
+  const tasks = [...S.tasksOn(key), ...routines];
+  const done = S.tasksOn(key).filter((t) => S.isDoneOn(t, key)).length
+    + routines.filter((i) => S.isChecked(i.id, key)).length;
   const events = S.eventsOn(key).length;
   const h = new Date().getHours();
   const greet = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';

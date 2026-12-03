@@ -236,6 +236,14 @@ export function updateSection(id, changes) {
   save();
 }
 
+// Save the order you dragged the sections into (chips, History and Settings follow it).
+export function reorderSections(ids) {
+  const map = new Map(data.sections.map((s) => [s.id, s]));
+  const moved = ids.map((id) => map.get(id)).filter(Boolean);
+  data.sections = [...moved, ...data.sections.filter((s) => !ids.includes(s.id))];
+  save();
+}
+
 // Tasks, events and projects in a deleted section move to another section.
 export function deleteSection(id, moveToId) {
   data.sections = data.sections.filter((s) => s.id !== id);

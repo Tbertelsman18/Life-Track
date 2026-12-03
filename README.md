@@ -17,7 +17,7 @@ All six stages are built:
 
 ## Recent changes
 
-- **Edit sections while adding a task:** next to "+ New section" there's an **Edit** chip. Rename a section by typing over its name, or tap the trash can to delete it. If anything is in it, you pick which section those things move to.
+- **Edit sections while adding a task:** next to "+ New section" there's an **Edit** chip. Drag the ≡ handle to put sections in your order, rename a section by typing over its name, or tap the trash can to delete it. If anything is in it, you pick which section those things move to.
 
 - **History starts fresh** from Monday, Nov 30. Older weeks are ignored (your tasks aren't deleted). **Start over from this week** in History resets it again whenever you want.
 

@@ -40,7 +40,7 @@ See README.md for the file map. Bump `VERSION` in `sw.js` and `APP_VERSION` in `
   (not in a project); the add bar takes just a name, and each item has Today · Tomorrow · Pick a day buttons that move it
   onto the Planner. The old Unscheduled box at the bottom of Day/Week view was removed (it lives here now).
 - **Sections can be edited where you pick them**: the Section chips in the Task and Recurring forms have "+ New section" and
-  **Edit** (rename inline, delete; deleting a section in use asks which section its tasks/recurring/events/projects move to).
+  **Edit** (drag ≡ to reorder, rename inline, delete; deleting a section in use asks which section its tasks/recurring/events/projects move to).
 - **Section scorecard** (top of History, `sectionScorecard` in more.js, `sectionStats` in store.js): Week / Month / Year with ‹ › to
   go back. Per Section: planned vs done (tasks + recurring tasks), pushed off (count only: the owner only cares which Section, not
   which task), trend vs the 4 weeks / 3 months / year before. Tap a Section to see its tasks: Not done, then Done. Weeks run Mon–Sun.

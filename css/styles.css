@@ -1210,3 +1210,5 @@ html.beach[data-scene="beach"][data-phase="night"] { background: #1f2640; }
 .sec-done { align-self: flex-start; margin-top: 2px; }
 .field .sec-row input, .sec-row input { text-align: left; width: auto; flex: 1; max-width: none; }
 .field .sec-edit { align-self: stretch; }
+.sec-sort { display: flex; flex-direction: column; gap: 8px; }
+.sec-row .drag { width: 26px; margin-left: -6px; opacity: 1; color: var(--accent); }

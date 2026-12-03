@@ -2,7 +2,7 @@
 
 import * as D from './dates.js';
 import * as S from './store.js';
-import { $, esc, icon, openSheet, closeSheet, sheetTop, sectionOptions, wireSectionSelect, toast } from './ui.js';
+import { $, esc, icon, openSheet, closeSheet, sheetTop, sectionOptions, wireSectionSelect, toast, makeSortable } from './ui.js';
 
 // ---------------------------------------------------------------- dropdown options
 function milestoneOptions(projectId, selected) {
@@ -102,23 +102,26 @@ function wireSectionChips(box, selected, onPick) {
   };
 
   const paintEdit = () => {
-    box.innerHTML = `<div class="sec-edit">${data().sections.map((x) => {
+    box.innerHTML = `<div class="sec-edit"><div class="sec-sort">${data().sections.map((x) => {
       if (deleting === x.id) {
         const others = data().sections.filter((o) => o.id !== x.id);
-        return `<div class="sec-del">
+        return `<div class="sec-del" data-id="${x.id}">
           <div>Delete <b>${esc(x.name)}</b>? Move its ${uses(x.id)} item${uses(x.id) === 1 ? '' : 's'} to:</div>
           <div class="cat-chips">${[...others.map((o) => [o.id, o.name, o.color]), ['', 'No section', null]].map(([v, label, color]) => `
             <button type="button" class="chip" data-move="${esc(v)}">${color ? `<i class="swatch" style="background:${color}"></i>` : ''}${esc(label)}</button>`).join('')}
             <button type="button" class="chip" data-del-cancel>Cancel</button></div>
         </div>`;
       }
-      return `<div class="sec-row">
+      return `<div class="sec-row" data-id="${x.id}">
+        <span class="drag" aria-label="Drag to reorder">${icon('drag')}</span>
         <i class="swatch" style="background:${x.color}"></i>
         <input value="${esc(x.name)}" data-rename="${x.id}" aria-label="Section name" autocomplete="off" enterkeyhint="done">
         <button type="button" class="icon-btn sm danger-ink" data-del="${x.id}" aria-label="Delete ${esc(x.name)}">${icon('trash')}</button>
       </div>`;
-    }).join('')}
+    }).join('')}</div>
       <button type="button" class="chip on sec-done" data-edit-done>Done</button></div>`;
+    // Drag the ≡ handles to put sections in your order
+    makeSortable(box.querySelector('.sec-sort'), (ids) => S.reorderSections(ids));
     box.querySelectorAll('[data-rename]').forEach((inp) => {
       const commit = () => { const n = inp.value.trim(); if (n && n !== S.getSection(inp.dataset.rename)?.name) S.updateSection(inp.dataset.rename, { name: n }); };
       inp.addEventListener('change', commit);

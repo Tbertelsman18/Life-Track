@@ -1338,3 +1338,49 @@ export function importJSON(text) {
 export function backupFileName() {
   return `life-tracker-backup-${D.todayKey()}.json`;
 }
+
+// ---------- Section scorecard ----------
+// For one week (Monday `ws` through Sunday, only up to today), per Section:
+// how many tasks + recurring tasks were planned, how many got done, and how
+// many tasks were pushed off to a later day.
+export function sectionWeek(ws, today = D.todayKey()) {
+  const last = D.addDays(ws, 6) < today ? D.addDays(ws, 6) : today;
+  const rows = new Map();
+  const row = (sectionId) => {
+    const id = getSection(sectionId) ? sectionId : '';
+    if (!rows.has(id)) rows.set(id, { sectionId: id, planned: 0, done: 0, pushed: 0 });
+    return rows.get(id);
+  };
+  if (last < ws) return [];
+  for (let k = ws; k <= last; k = D.addDays(k, 1)) {
+    // Tasks (one-time and repeating), including ones marked "not completed"
+    for (const t of data.tasks) {
+      if (!occursOn(t, k)) continue;
+      const done = !t.missed && isDoneOn(t, k);
+      if (k === today && !done) continue; // today isn't over: only what's done counts so far
+      const r = row(t.sectionId);
+      r.planned++;
+      if (done) r.done++;
+    }
+    // Recurring tasks: a once-a-week one counts as done if checked any day before it's due again
+    for (const i of data.dailyCheck.items) {
+      if (!routineScheduledOn(i, k)) continue;
+      let done = isChecked(i.id, k);
+      if (!done && isWeeklyRoutine(i)) {
+        const next = routineNext(i, D.addDays(k, 1)) || D.addDays(k, 7);
+        for (let d = D.addDays(k, 1); d < next && d <= today; d = D.addDays(d, 1)) if (isChecked(i.id, d)) { done = true; break; }
+      }
+      if (k === today && !done) continue;
+      const r = row(i.sectionId);
+      r.planned++;
+      if (done) r.done++;
+    }
+  }
+  // Pushed off: moved from a day in this week to a later day (or to no day)
+  for (const t of data.tasks) {
+    for (const p of t.pushes || []) {
+      if (p.from >= ws && p.from <= last && (!p.to || p.to > p.from)) row(t.sectionId).pushed++;
+    }
+  }
+  return [...rows.values()].filter((r) => r.planned || r.pushed);
+}

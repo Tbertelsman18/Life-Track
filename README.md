@@ -17,6 +17,8 @@ All six stages are built:
 
 ## Recent changes
 
+- **Section scorecard** (top of Settings → History, a test for now): for each Section, how much of what you planned that week (Mon–Sun) got done, how often it was pushed off, and ▲▼ when it's 10%+ better or worse than your usual (the 4 weeks before). A line at the top names the lowest Section and the most pushed off. Tap a bar in the weekly chart to see another week. Today only counts what you've checked off so far.
+
 - **To Schedule tab** (between Planner and Projects): type in things that need to get on the calendar at some point but don't have a day yet. Tap **Today**, **Tomorrow** or **Pick a day** to put one on the Planner. The top "tasks to go" number on the Planner now counts recurring tasks too.
 
 - **Goals is switched off for now.** The Goals tab, goal pickers and goal cards are hidden, and your goal data is kept. To bring it back, set `GOALS_ON = true` in `js/store.js` and put the Goals tab button back in `index.html`.

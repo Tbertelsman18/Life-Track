@@ -9,7 +9,7 @@ import { paintScene, currentScene, SCENES } from './scene.js';
 import { syncKU } from './ku.js';
 
 // Shown at the bottom of More, so you can tell which version is loaded.
-export const APP_VERSION = '1.68 (Dec 3)';
+export const APP_VERSION = '1.69 (Dec 3)';
 
 // The line under "Kansas basketball games" in Settings
 function kuStatus(st) {
@@ -259,6 +259,7 @@ export function renderHistory() {
   return `
     ${pageHeader('History', { backLabel: 'Settings' })}
     <div class="view-body">
+      ${sectionScorecard(sel, thisWeek)}
       <section class="card">
         <h2 class="card-title">Tasks completed per week</h2>
         <div class="stat-row">
@@ -287,6 +288,66 @@ export function renderHistory() {
         <button class="add-inline" data-action="open-pushed">See all</button>
       </section>
     </div>`;
+}
+
+// Section scorecard: for the chosen week, how much of what you planned in each
+// Section actually got done, how often it was pushed off, and the trend vs your
+// usual (the 4 weeks before). Shows which area is slipping.
+function sectionScorecard(ws, thisWeek) {
+  const rows = S.sectionWeek(ws);
+  const pct = (r) => (r.planned ? Math.round((r.done / r.planned) * 100) : null);
+  // Usual = the 4 weeks before this one, pooled
+  const usual = new Map();
+  for (let i = 1; i <= 4; i++) {
+    for (const r of S.sectionWeek(D.addDays(ws, -7 * i))) {
+      const u = usual.get(r.sectionId) || { planned: 0, done: 0 };
+      u.planned += r.planned; u.done += r.done;
+      usual.set(r.sectionId, u);
+    }
+  }
+  const name = (id) => S.getSection(id)?.name || 'No section';
+  const color = (id) => S.getSection(id)?.color || 'var(--muted)';
+  const order = new Map(S.getData().sections.map((s, i) => [s.id, i]));
+  rows.sort((a, b) => (order.get(a.sectionId) ?? 99) - (order.get(b.sectionId) ?? 99));
+
+  const isNow = ws === thisWeek;
+  const title = `${isNow ? 'This week' : 'Week of ' + D.formatMonthDay(ws)} by section`;
+  if (!rows.length) return `<section class="card"><h2 class="card-title">${title}</h2>
+    <p class="empty small">Nothing planned${isNow ? ' yet' : ''} this week.</p></section>`;
+
+  // The one-line takeaway: lowest follow-through (2+ planned) and most pushed off
+  const graded = rows.filter((r) => r.planned >= 2);
+  const low = graded.length > 1 ? graded.reduce((a, b) => (pct(b) < pct(a) ? b : a)) : null;
+  const most = rows.reduce((a, b) => (b.pushed > a.pushed ? b : a));
+  const notes = [];
+  if (low && pct(low) < 100) notes.push(`Lowest: <b>${esc(name(low.sectionId))}</b> (${pct(low)}%)`);
+  if (most.pushed) notes.push(`Most pushed off: <b>${esc(name(most.sectionId))}</b> (${most.pushed})`);
+
+  const tot = rows.reduce((a, r) => ({ planned: a.planned + r.planned, done: a.done + r.done }), { planned: 0, done: 0 });
+
+  return `<section class="card">
+    <h2 class="card-title">${title}</h2>
+    <p class="sc-total">${tot.done} of ${tot.planned} done${tot.planned ? ` · <b>${Math.round((tot.done / tot.planned) * 100)}%</b>` : ''}${isNow ? ' so far' : ''}</p>
+    ${notes.length ? `<p class="sc-note">${notes.join(' · ')}</p>` : ''}
+    <ul class="scorecard">${rows.map((r) => {
+      const p = pct(r);
+      const u = usual.get(r.sectionId);
+      const up = u && u.planned ? Math.round((u.done / u.planned) * 100) : null;
+      let trend = '';
+      if (p !== null && up !== null && Math.abs(p - up) >= 10) {
+        trend = p > up ? `<span class="sc-up" aria-label="Up from your usual ${up}%">▲</span>` : `<span class="sc-down" aria-label="Down from your usual ${up}%">▼</span>`;
+      }
+      return `<li>
+        <div class="sc-top">
+          <span class="sc-name"><i class="swatch" style="background:${color(r.sectionId)}"></i>${esc(name(r.sectionId))}</span>
+          <span class="sc-num">${r.done} of ${r.planned}${p !== null ? ` · <b>${p}%</b>` : ''} ${trend}</span>
+        </div>
+        <span class="hb-track"><i style="width:${p || 0}%;background:${color(r.sectionId)}"></i></span>
+        <span class="sc-sub">${[r.pushed ? `<span class="pushed">${r.pushed} pushed off</span>` : '', up !== null ? `usual ${up}%` : ''].filter(Boolean).join(' · ')}</span>
+      </li>`;
+    }).join('')}</ul>
+    <p class="hint left">Counts tasks and recurring tasks${isNow ? " (today's count once you check them off)" : ''}. ▲▼ = 10%+ better or worse than your usual (the 4 weeks before). Tap a bar below to see another week.</p>
+  </section>`;
 }
 
 // Self-grades: last 7 days' average per category, with a 14-day strip.

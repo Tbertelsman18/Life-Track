@@ -39,6 +39,9 @@ See README.md for the file map. Bump `VERSION` in `sw.js` and `APP_VERSION` in `
 - **To Schedule** tab (`js/schedule.js`): things that need a day but can't get one yet. They're plain undated tasks
   (not in a project); the add bar takes just a name, and each item has Today · Tomorrow · Pick a day buttons that move it
   onto the Planner. The old Unscheduled box at the bottom of Day/Week view was removed (it lives here now).
+- **Section scorecard** (top of History, `sectionScorecard` in more.js, `sectionWeek` in store.js): per Section, planned vs done
+  (tasks + recurring tasks), pushed off, and trend vs the 4 weeks before. Weeks run Mon–Sun. The owner is testing it: History only,
+  nothing on the Planner. A later idea, not built: weekly targets per Section (e.g. Exercise 4/week).
 - Bottom tabs: **Planner** (was Home) · **To Schedule** · **Projects** · **Settings** (was More; still holds backup,
   planning, history, sections, info, etc.). Internally the tabs are still 'home' and 'more'.
 - **Projects**: cards show days in progress (`startedAt`, set when status first becomes In progress; older

@@ -87,6 +87,15 @@ function defaultData() {
 let data = load();
 orderSteps();
 // Kansas games: not Important and no early heads-up (they show on game day only).
+// History only counts from this date (the owner started fresh the week of Nov 30, 2026).
+if (!data.settings.historyStart) {
+  data.settings.historyStart = D.startOfWeek(D.todayKey());
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { /* saved next time */ }
+}
+export function historyStart() { return data.settings.historyStart || '0000-01-01'; }
+// Start History over from this week's Monday.
+export function restartHistory() { setSetting('historyStart', D.startOfWeek(D.todayKey())); }
+
 if (!data.settings.kuQuiet) {
   for (const e of data.events) if (e.source === 'ku') { e.important = false; e.lead = null; }
   data.settings.kuQuiet = true;
@@ -1345,6 +1354,7 @@ export function backupFileName() {
 // later day, and each item (grouped by name) with its done / planned count.
 export function sectionStats(start, end, today = D.todayKey()) {
   const last = end < today ? end : today;
+  if (start < historyStart()) start = historyStart(); // History starts fresh from this date
   const rows = new Map();
   const row = (sectionId) => {
     const id = getSection(sectionId) ? sectionId : '';

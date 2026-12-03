@@ -42,7 +42,8 @@ See README.md for the file map. Bump `VERSION` in `sw.js` and `APP_VERSION` in `
 - **Section scorecard** (top of History, `sectionScorecard` in more.js, `sectionStats` in store.js): Week / Month / Year with ‹ › to
   go back. Per Section: planned vs done (tasks + recurring tasks), pushed off (count only: the owner only cares which Section, not
   which task), trend vs the 4 weeks / 3 months / year before. Tap a Section to see its tasks: Not done, then Done. Weeks run Mon–Sun.
-  The owner uses it on Sundays: "where was I failing, where do I pick it up next week". The "Most pushed off" task list was removed. The owner is testing it: History only,
+  The owner uses it on Sundays: "where was I failing, where do I pick it up next week". The "Most pushed off" task list was removed.
+  History only counts from `settings.historyStart` (set to Mon Nov 30, 2026 when the owner started fresh; "Start over from this week" resets it). Past tasks are never deleted. The owner is testing it: History only,
   nothing on the Planner. A later idea, not built: weekly targets per Section (e.g. Exercise 4/week).
 - **Settings** was trimmed at the owner's request: no Sunday Planning, no backup hint text, no Pushed off & not completed row, no Recurring tasks row (edit them from the Planner), no default view (the app always opens on Day).
   Kansas basketball stays in Settings for now.

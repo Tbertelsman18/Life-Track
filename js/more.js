@@ -9,7 +9,7 @@ import { paintScene, currentScene, SCENES } from './scene.js';
 import { syncKU } from './ku.js';
 
 // Shown at the bottom of More, so you can tell which version is loaded.
-export const APP_VERSION = '1.71 (Dec 3)';
+export const APP_VERSION = '1.72 (Dec 3)';
 
 // The line under "Kansas basketball games" in Settings
 function kuStatus(st) {
@@ -187,7 +187,7 @@ export function renderHistory() {
   const today = D.todayKey();
   const thisWeek = D.startOfWeek(today);
   const weeks = Array.from({ length: 8 }, (_, i) => D.addDays(thisWeek, (i - 7) * 7));
-  const all = S.completions();
+  const all = S.completions().filter((c) => c.date >= S.historyStart());
   const inWeek = (ws) => all.filter((c) => c.date >= ws && c.date <= D.addDays(ws, 6));
   const counts = weeks.map((ws) => inWeek(ws).length);
   const sel = ui.historyWeek && weeks.includes(ui.historyWeek) ? ui.historyWeek : thisWeek;
@@ -239,7 +239,8 @@ export function renderHistory() {
     <button class="seg-btn ${by === id ? 'on' : ''}" data-action="history-by" data-by="${id}">${l}</button>`).join('');
 
   const total = counts.reduce((a, b) => a + b, 0);
-  const avg = Math.round((total / weeks.length) * 10) / 10;
+  const counted = weeks.filter((ws) => D.addDays(ws, 6) >= S.historyStart()).length || 1; // only weeks since History started
+  const avg = Math.round((total / counted) * 10) / 10;
 
   return `
     ${pageHeader('History', { backLabel: 'Settings' })}
@@ -310,6 +311,7 @@ function sectionScorecard() {
   const usual = new Map();
   for (let i = 1; i <= back; i++) {
     const r0 = periodRange(period, shiftPeriod(period, start, -i));
+    if (r0.start < S.historyStart()) break; // only compare with full periods since History started
     for (const r of S.sectionStats(r0.start, r0.end)) {
       const u = usual.get(r.sectionId) || { planned: 0, done: 0 };
       u.planned += r.planned; u.done += r.done;
@@ -326,7 +328,7 @@ function sectionScorecard() {
   const seg = [['week', 'Week'], ['month', 'Month'], ['year', 'Year']].map(([id, l]) => `
     <button class="seg-btn ${period === id ? 'on' : ''}" data-action="sc-period" data-period="${id}">${l}</button>`).join('');
   const nav = `<div class="sc-nav">
-      <button class="icon-btn" data-action="sc-shift" data-n="-1" aria-label="Earlier">${icon('chev-left')}</button>
+      <button class="icon-btn" data-action="sc-shift" data-n="-1" aria-label="Earlier" ${start <= S.historyStart() ? 'disabled' : ''}>${icon('chev-left')}</button>
       <h2 class="card-title">${periodTitle(period, anchor, today)}</h2>
       <button class="icon-btn" data-action="sc-shift" data-n="1" aria-label="Later" ${isNow ? 'disabled' : ''}>${icon('chev-right')}</button>
     </div>`;
@@ -385,6 +387,7 @@ function sectionScorecard() {
         ${open ? itemList(r) : ''}
       </li>`;
     }).join('')}</ul>
+    <p class="hint left">Counting from ${D.formatShort(S.historyStart())} · <button class="link" data-action="sc-restart">Start over from this week</button></p>
     <p class="hint left">Tap a section to see what got done and what didn't. ▲▼ = 10%+ better or worse than your usual (${usualWord}).${isNow ? " Today counts once you check things off." : ''}</p>
   </section>`;
 }
@@ -555,8 +558,13 @@ export const moreActions = {
   'sc-period': (el) => { ui.scPeriod = el.dataset.period; ui.scAnchor = D.todayKey(); ui.scOpen = null; },
   'sc-shift': (el) => {
     const next = shiftPeriod(ui.scPeriod || 'week', ui.scAnchor || D.todayKey(), Number(el.dataset.n));
-    if (next > D.todayKey()) return false;
+    if (next > D.todayKey() || periodRange(ui.scPeriod || 'week', next).end < S.historyStart()) return false;
     ui.scAnchor = next; ui.scOpen = null;
+  },
+  'sc-restart': () => {
+    if (!confirm('Start History over from this Monday? Your tasks stay as they are; History just stops counting the weeks before.')) return false;
+    S.restartHistory(); ui.scAnchor = D.todayKey(); ui.historyWeek = null; ui.scOpen = null;
+    return false;
   },
   'sc-open': (el) => { ui.scOpen = ui.scOpen === el.dataset.id ? null : el.dataset.id; },
   'history-by': (el) => { ui.historyBy = el.dataset.by; },

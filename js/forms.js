@@ -74,21 +74,75 @@ function wireKindSwitch(form, current, ctx) {
   }));
 }
 
-// Section chips (Personal, Work, ...) with a "+ New section" chip. Calls
-// onPick(id) when one is tapped; '' means no section.
+// Section chips (Personal, Work, ...) with "+ New section" and "Edit" chips.
+// Calls onPick(id) when one is tapped; '' means no section. Edit lets you
+// rename or delete sections right here (deleting asks where its things go).
 function wireSectionChips(box, selected, onPick) {
   let current = selected || '';
-  const paint = () => {
-    box.innerHTML = [...S.getData().sections.map((s) => [s.id, s.name, s.color]), ['', 'None', null]].map(([v, label, color]) => `
+  let editing = false;
+  let deleting = null; // section id waiting for "move its things to..."
+  const data = () => S.getData();
+  const uses = (id) => data().tasks.filter((t) => t.sectionId === id).length
+    + data().dailyCheck.items.filter((i) => i.sectionId === id).length
+    + data().events.filter((e) => e.sectionId === id).length
+    + data().projects.filter((p) => p.sectionId === id).length;
+
+  const paintPick = () => {
+    box.innerHTML = [...data().sections.map((x) => [x.id, x.name, x.color]), ['', 'None', null]].map(([v, label, color]) => `
       <button type="button" class="chip ${current === v ? 'on' : ''}" data-sec="${esc(v)}" aria-pressed="${current === v}">
         ${color ? `<i class="swatch" style="background:${color}"></i>` : ''}${esc(label)}</button>`).join('')
-      + '<button type="button" class="chip add" data-sec-new>+ New section</button>';
+      + '<button type="button" class="chip add" data-sec-new>+ New section</button>'
+      + '<button type="button" class="chip add" data-sec-edit>Edit</button>';
     box.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => { current = b.dataset.sec; onPick(current); paint(); }));
     box.querySelector('[data-sec-new]').addEventListener('click', () => {
       const name = prompt('Name for the new section:');
       if (name && name.trim()) { current = S.addSection(name).id; onPick(current); paint(); }
     });
+    box.querySelector('[data-sec-edit]').addEventListener('click', () => { editing = true; paint(); });
   };
+
+  const paintEdit = () => {
+    box.innerHTML = `<div class="sec-edit">${data().sections.map((x) => {
+      if (deleting === x.id) {
+        const others = data().sections.filter((o) => o.id !== x.id);
+        return `<div class="sec-del">
+          <div>Delete <b>${esc(x.name)}</b>? Move its ${uses(x.id)} item${uses(x.id) === 1 ? '' : 's'} to:</div>
+          <div class="cat-chips">${[...others.map((o) => [o.id, o.name, o.color]), ['', 'No section', null]].map(([v, label, color]) => `
+            <button type="button" class="chip" data-move="${esc(v)}">${color ? `<i class="swatch" style="background:${color}"></i>` : ''}${esc(label)}</button>`).join('')}
+            <button type="button" class="chip" data-del-cancel>Cancel</button></div>
+        </div>`;
+      }
+      return `<div class="sec-row">
+        <i class="swatch" style="background:${x.color}"></i>
+        <input value="${esc(x.name)}" data-rename="${x.id}" aria-label="Section name" autocomplete="off" enterkeyhint="done">
+        <button type="button" class="icon-btn sm danger-ink" data-del="${x.id}" aria-label="Delete ${esc(x.name)}">${icon('trash')}</button>
+      </div>`;
+    }).join('')}
+      <button type="button" class="chip on sec-done" data-edit-done>Done</button></div>`;
+    box.querySelectorAll('[data-rename]').forEach((inp) => {
+      const commit = () => { const n = inp.value.trim(); if (n && n !== S.getSection(inp.dataset.rename)?.name) S.updateSection(inp.dataset.rename, { name: n }); };
+      inp.addEventListener('change', commit);
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+    });
+    box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.del;
+      if (uses(id)) { deleting = id; paint(); return; }
+      if (confirm(`Delete "${S.getSection(id)?.name}"?`)) { S.deleteSection(id, null); if (current === id) { current = ''; onPick(''); } paint(); }
+    }));
+    box.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => {
+      const to = b.dataset.move || null;
+      S.deleteSection(deleting, to);
+      if (current === deleting) { current = to || ''; onPick(current); }
+      deleting = null; paint();
+    }));
+    box.querySelector('[data-del-cancel]')?.addEventListener('click', () => { deleting = null; paint(); });
+    box.querySelector('[data-edit-done]').addEventListener('click', () => {
+      box.querySelectorAll('[data-rename]').forEach((inp) => inp.dispatchEvent(new Event('change')));
+      editing = false; deleting = null; paint();
+    });
+  };
+
+  const paint = () => (editing ? paintEdit() : paintPick());
   paint();
 }
 

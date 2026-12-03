@@ -17,6 +17,8 @@ All six stages are built:
 
 ## Recent changes
 
+- **Edit sections while adding a task:** next to "+ New section" there's an **Edit** chip. Rename a section by typing over its name, or tap the trash can to delete it. If anything is in it, you pick which section those things move to.
+
 - **History starts fresh** from Monday, Nov 30. Older weeks are ignored (your tasks aren't deleted). **Start over from this week** in History resets it again whenever you want.
 
 - **History, by section:** switch between **Week**, **Month** and **Year**, and use ‹ › to look back. Tap a Section to see which tasks were **not done** and which were **done** (repeating ones show "4 of 5"). The "Most pushed off" list is gone; each Section just shows how many times something in it was pushed off.

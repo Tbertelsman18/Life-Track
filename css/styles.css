@@ -1157,3 +1157,13 @@ body.beach .proj-feature, .proj-feature { background: var(--card) !important; -w
 
 /* Beach at night: the page below the scene is moonlit sand too (not daytime beige) */
 html.beach[data-scene="beach"][data-phase="night"] { background: #1f2640; }
+
+/* ---------------------------------------------------------------- To Schedule tab */
+.ts-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ts-item { background: var(--card); border-radius: 16px; padding: 4px 12px 12px; }
+.ts-item .task-list { margin: 0; }
+.ts-days { display: flex; gap: 6px; padding-left: 4px; }
+.ts-days .chip { flex: 1; height: 36px; padding: 0 6px; font-size: 13.5px; justify-content: center; }
+.ts-days .chip:active { background: var(--accent); color: var(--accent-ink); }
+.ts-pick { position: relative; display: inline-flex; align-items: center; overflow: hidden; }
+.ts-pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; }

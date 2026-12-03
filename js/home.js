@@ -134,7 +134,6 @@ function renderDay() {
   if (isToday) parts.push(renderOverdue(today));
   parts.push(renderDailyCheck(ui.date)); // shows on every day
   parts.push(renderDayTasks(ui.date));
-  parts.push(renderUnscheduled());
   // Daily reflection is switched off for now (renderReview is kept; answers stay saved)
   return parts.join('');
 }
@@ -536,7 +535,7 @@ function renderWeek() {
       </section>`;
   }).join('');
 
-  return switcher + (planning ? renderToSchedule(days) : toggle) + cards + (planning ? '' : renderUnscheduled());
+  return switcher + (planning ? renderToSchedule(days) : toggle) + cards;
 }
 
 // Plan mode: unscheduled and overdue tasks, each with one-tap day buttons.
@@ -631,19 +630,6 @@ function renderMonth() {
     <p class="hint center">Tap any day to see everything planned for it.</p>`;
 }
 
-function renderUnscheduled() {
-  const tasks = S.unscheduledTasks();
-  if (!tasks.length) return '';
-  return `
-    <section class="card">
-      <button class="card-title toggle" data-action="toggle-unscheduled">
-        Unscheduled <span class="count">${tasks.filter((t) => !t.done).length}</span>
-        <span class="caret ${ui.unscheduledOpen ? 'up' : ''}">${icon('chev-down')}</span>
-      </button>
-      ${ui.unscheduledOpen ? `<ul class="task-list">${tasks.map((t) => taskRow(t, null)).join('')}</ul>` : ''}
-    </section>`;
-}
-
 // After the Home screen is drawn
 export function afterHome() {
   makeSortable(document.getElementById('check-sort'), (ids) => S.reorderCheckItems(ids));
@@ -680,7 +666,6 @@ export const homeActions = {
   'pick-date': (el) => { ui.date = el.dataset.date; ui.miniOpen = false; ui.view = 'day'; },
   'select-date': (el) => { ui.date = el.dataset.date; },
   'open-day': (el) => { ui.tab = 'home'; ui.page = null; ui.date = el.dataset.date; ui.view = 'day'; },
-  'toggle-unscheduled': () => { ui.unscheduledOpen = !ui.unscheduledOpen; },
   backup: () => { doExport(); return false; },
   'od-today': (el) => { S.updateTask(el.dataset.id, { date: D.todayKey() }); toast('Moved to today'); return false; },
   'od-missed': (el) => { S.markMissed(el.dataset.id); toast('Marked not completed'); return false; },

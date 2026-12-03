@@ -17,6 +17,8 @@ All six stages are built:
 
 ## Recent changes
 
+- **To Schedule tab** (between Planner and Projects): type in things that need to get on the calendar at some point but don't have a day yet. Tap **Today**, **Tomorrow** or **Pick a day** to put one on the Planner. The top "tasks to go" number on the Planner now counts recurring tasks too.
+
 - **Goals is switched off for now.** The Goals tab, goal pickers and goal cards are hidden, and your goal data is kept. To bring it back, set `GOALS_ON = true` in `js/store.js` and put the Goals tab button back in `index.html`.
 - **Day page:** events are in their own box, then an **At work** box on weekdays, then **Today's Tasks**. Open tasks are numbered in the order you plan to do them. Press and hold the handle on the right for 2 seconds, then drag to reorder or move a task in or out of At work. Finished tasks go into a collapsed **Done** box.
 - **Simpler Add task:** the name, the date (already set to the day you are on), an optional time, the Section and **Important** (right under the name). Tell me ahead, repeat, project, Important and notes are under **More options**. To put a task in At work, use "+ Add a task for work" or drag it in.
@@ -44,6 +46,7 @@ All six stages are built:
 | `js/ui.js` | Shared pieces: icons, pop-up sheets, progress bars |
 | `js/forms.js` | Add/edit screens for tasks, events and sections |
 | `js/home.js` | Home tab: Day/Week/Month, Daily Check, Forecast |
+| `js/schedule.js` | To Schedule tab: undated tasks waiting for a day |
 | `js/projects.js` | Projects tab |
 | `js/goals.js` | Goals tab |
 | `js/lists.js` | Lists and Info |

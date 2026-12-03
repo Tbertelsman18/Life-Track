@@ -11,10 +11,11 @@ import { renderGoals, renderYearlyPage, renderQuarterlyPage, renderQuarterPlan, 
 import { renderLists, renderListPage, renderInfoPage, afterLists, listActions, listForms } from './lists.js';
 import { startScene, paintScene } from './scene.js';
 import { startKU } from './ku.js';
+import { renderSchedule, scheduleActions, scheduleForms } from './schedule.js';
 import { renderMore, renderPlanning, renderHistory, renderPushed, renderRepeating, moreActions, moreForms } from './more.js';
 
 const actions = {
-  ...homeActions, ...projectActions, ...goalActions, ...listActions, ...moreActions,
+  ...homeActions, ...scheduleActions, ...projectActions, ...goalActions, ...listActions, ...moreActions,
   back: () => { back(); return false; },
   'reorder-toggle': () => { ui.reorder = !ui.reorder; },
   'close-sheet': () => { closeSheet(); return false; },
@@ -28,7 +29,7 @@ const actions = {
     return false;
   },
 };
-const forms = { ...homeForms, ...projectForms, ...goalForms, ...listForms, ...moreForms };
+const forms = { ...homeForms, ...scheduleForms, ...projectForms, ...goalForms, ...listForms, ...moreForms };
 
 // ---------------------------------------------------------------- drawing
 function renderPage(p) {
@@ -53,6 +54,7 @@ function render() {
   const y = window.scrollY;
   if (ui.page) main.innerHTML = renderPage(ui.page);
   else if (ui.tab === 'home') main.innerHTML = renderHome();
+  else if (ui.tab === 'schedule') main.innerHTML = renderSchedule();
   else if (ui.tab === 'projects') main.innerHTML = renderProjects();
   else if (ui.tab === 'goals') main.innerHTML = renderGoals();
   else if (ui.tab === 'lists') main.innerHTML = renderLists();

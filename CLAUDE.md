@@ -36,7 +36,10 @@ See README.md for the file map. Bump `VERSION` in `sw.js` and `APP_VERSION` in `
   (task leaves the lists but is tracked: `missed` flag, shown in Settings → Pushed off & not completed) or Delete.
 - **Ideas** live in Projects as a fourth segment (Active · Radar · Ideas · Done; quick-add bar at the top), kept separate from tasks. The + button is only for
   Task / Event / Recurring, and it only shows on the Planner tab.
-- Bottom tabs: **Planner** (was Home) · **Projects** · **Settings** (was More; still holds backup,
+- **To Schedule** tab (`js/schedule.js`): things that need a day but can't get one yet. They're plain undated tasks
+  (not in a project); the add bar takes just a name, and each item has Today · Tomorrow · Pick a day buttons that move it
+  onto the Planner. The old Unscheduled box at the bottom of Day/Week view was removed (it lives here now).
+- Bottom tabs: **Planner** (was Home) · **To Schedule** · **Projects** · **Settings** (was More; still holds backup,
   planning, history, sections, info, etc.). Internally the tabs are still 'home' and 'more'.
 - **Projects**: cards show days in progress (`startedAt`, set when status first becomes In progress; older
   projects fall back to `createdAt`). Levels (keep it to these three): the project is the overall goal →

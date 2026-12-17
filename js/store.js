@@ -713,11 +713,20 @@ function onWeek(item, key) {
 // Is this routine due on this exact day?
 export function routineScheduledOn(item, key) {
   if (item.since && key < item.since) return false;
+  if (item.anyDay) return !doneEarlierThisWeek(item, key);
   return routineDays(item).includes(D.weekday(key)) && onWeek(item, key);
+}
+
+// "Once a week, any day": shows every day until it's checked off, then it's gone
+// for the rest of that week (Mon–Sun) and comes back on Monday.
+function doneEarlierThisWeek(item, key) {
+  for (let k = D.startOfWeek(key); k < key; k = D.addDays(k, 1)) if (isChecked(item.id, k)) return true;
+  return false;
 }
 
 // "Every day", "Mon", "Mon · every other week"...
 export function routineLabel(item) {
+  if (item.anyDay) return 'Once a week, any day';
   return everyLabel(routineDays(item), isEveryOtherWeek(item) ? 2 : 1);
 }
 export function everyLabel(days, every) {
@@ -759,19 +768,20 @@ export function routinesOn(key) {
   return data.dailyCheck.items.filter((i) => routineScheduledOn(i, key) || routineCarried(i, key));
 }
 
-export function addCheckItem(title, days = ALL_DAYS, sectionId = null, every = 1, start = null) {
+export function addCheckItem(title, days = ALL_DAYS, sectionId = null, every = 1, start = null, anyDay = false) {
   data.dailyCheck.items.push({ id: uid(), title: title.trim(), days: [...days].sort(),
-    sectionId: sectionId || null, since: D.todayKey(), every, start });
+    sectionId: sectionId || null, since: D.todayKey(), every, start, anyDay: Boolean(anyDay) });
   save();
 }
 
-export function updateCheckItem(id, { title, days, sectionId, every, start }) {
+export function updateCheckItem(id, { title, days, sectionId, every, start, anyDay }) {
   const i = data.dailyCheck.items.find((x) => x.id === id);
   if (!i) return;
   if (title !== undefined) i.title = title.trim();
   if (days !== undefined) i.days = [...days].sort();
   if (sectionId !== undefined) i.sectionId = sectionId || null;
   if (every !== undefined) { i.every = every; i.start = start; }
+  if (anyDay !== undefined) i.anyDay = Boolean(anyDay);
   save();
 }
 
@@ -1406,6 +1416,13 @@ export function sectionStats(start, end, today = D.todayKey()) {
     // Recurring tasks: a once-a-week one counts as done if checked any day before it's due again
     for (const i of data.dailyCheck.items) {
       if (!routineScheduledOn(i, k)) continue;
+      if (i.anyDay) {
+        // Once a week, any day: one per week. Done the day it's checked; if never checked,
+        // it counts as not done on that week's Sunday (once Sunday is over).
+        const checked = isChecked(i.id, k);
+        if (checked || (D.weekday(k) === 0 && k < today)) count(row(i.sectionId), 'r' + i.id, i.title, true, checked);
+        continue;
+      }
       let done = isChecked(i.id, k);
       if (!done && isWeeklyRoutine(i)) {
         const next = routineNext(i, D.addDays(k, 1)) || D.addDays(k, 7);

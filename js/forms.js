@@ -542,7 +542,7 @@ export function openDailySheet({ id = null, date = D.todayKey(), defaults = {} }
   // Every week, or every other week starting this week or next week
   const thisMon = D.startOfWeek(D.todayKey());
   const nextMon = D.addDays(thisMon, 7);
-  let every = item && S.isEveryOtherWeek(item) ? 2 : 1;
+  let every = item && item.anyDay ? 'w' : item && S.isEveryOtherWeek(item) ? 2 : 1;
   let startWeek = 'this';
   if (every === 2) {
     const weeks = Math.round(D.daysBetween(item.start, thisMon) / 7);
@@ -553,7 +553,7 @@ export function openDailySheet({ id = null, date = D.todayKey(), defaults = {} }
       ${sheetTop(item ? 'Edit Recurring Task' : 'New', { saveLabel: item ? 'Save' : 'Add' })}
       ${item ? '' : kindSwitch('daily')}
       <input class="title-input" name="title" placeholder="e.g. Check Ava results, Water change" value="${esc(item ? item.title : defaults.title || '')}" required>
-      <div class="field-group">
+      <div class="field-group days-group">
         <div class="field col">
           <span>Shows on <b class="days-now"></b></span>
           <div class="day-chips">${D.WEEK_ORDER.map((d) => `
@@ -566,8 +566,9 @@ export function openDailySheet({ id = null, date = D.todayKey(), defaults = {} }
         <div class="field col">
           <span>Repeats</span>
           <div class="seg small rep-seg">
-            <button type="button" class="seg-btn" data-every="1">Every week</button>
-            <button type="button" class="seg-btn" data-every="2">Every other week</button>
+            <button type="button" class="seg-btn" data-every="1">Set days</button>
+            <button type="button" class="seg-btn" data-every="2">Every 2 weeks</button>
+            <button type="button" class="seg-btn" data-every="w">Once a week</button>
           </div>
           <div class="seg small start-seg">
             <button type="button" class="seg-btn" data-start="this">Starting this week</button>
@@ -595,7 +596,13 @@ export function openDailySheet({ id = null, date = D.todayKey(), defaults = {} }
       b.setAttribute('aria-pressed', on);
     });
     form.querySelector('.days-now').textContent = days.size ? S.everyLabel([...days], every) : '(tap the days)';
-    form.querySelectorAll('[data-every]').forEach((b) => b.classList.toggle('on', Number(b.dataset.every) === every));
+    form.querySelectorAll('[data-every]').forEach((b) => b.classList.toggle('on', String(b.dataset.every) === String(every)));
+    form.querySelector('.days-group').hidden = every === 'w';
+    if (every === 'w') {
+      form.querySelector('.start-seg').hidden = true;
+      form.querySelector('.days-hint').innerHTML = 'Shows on your list <b>every day until you check it off</b>, then it\'s done for the week. It comes back every <b>Monday</b>.';
+      return;
+    }
     form.querySelectorAll('[data-start]').forEach((b) => b.classList.toggle('on', b.dataset.start === startWeek));
     form.querySelector('.start-seg').hidden = every !== 2;
     const often = every === 2 ? 'every other week' : 'every week';
@@ -609,7 +616,7 @@ export function openDailySheet({ id = null, date = D.todayKey(), defaults = {} }
     }
     form.querySelector('.days-hint').innerHTML = hint;
   };
-  form.querySelectorAll('[data-every]').forEach((b) => b.addEventListener('click', () => { every = Number(b.dataset.every); paint(); }));
+  form.querySelectorAll('[data-every]').forEach((b) => b.addEventListener('click', () => { every = b.dataset.every === 'w' ? 'w' : Number(b.dataset.every); paint(); }));
   form.querySelectorAll('[data-start]').forEach((b) => b.addEventListener('click', () => { startWeek = b.dataset.start; paint(); }));
   // Section chips: the same Sections your tasks use (Personal, Work, ...)
   wireSectionChips(form.querySelector('.cat-chips'), sectionId, (id) => { sectionId = id; });
@@ -632,10 +639,13 @@ export function openDailySheet({ id = null, date = D.todayKey(), defaults = {} }
     e.preventDefault();
     const title = form.title.value.trim();
     if (!title) return;
-    if (!days.size) { toast('Pick at least one day'); return; }
-    const start = every === 2 ? (startWeek === 'next' ? nextMon : thisMon) : null;
-    if (item) S.updateCheckItem(item.id, { title, days: [...days], sectionId, every, start });
-    else { S.addCheckItem(title, [...days], sectionId, every, start); toast('Added to Recurring tasks'); }
+    const anyDay = every === 'w';
+    if (!anyDay && !days.size) { toast('Pick at least one day'); return; }
+    const useDays = anyDay ? S.ALL_DAYS : [...days];
+    const ev = anyDay ? 1 : every;
+    const start = ev === 2 ? (startWeek === 'next' ? nextMon : thisMon) : null;
+    if (item) S.updateCheckItem(item.id, { title, days: useDays, sectionId, every: ev, start, anyDay });
+    else { S.addCheckItem(title, useDays, sectionId, ev, start, anyDay); toast('Added to Recurring tasks'); }
     closeSheet();
   });
 }

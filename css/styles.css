@@ -1212,3 +1212,18 @@ html.beach[data-scene="beach"][data-phase="night"] { background: #1f2640; }
 .field .sec-edit { align-self: stretch; }
 .sec-sort { display: flex; flex-direction: column; gap: 8px; }
 .sec-row .drag { width: 26px; margin-left: -6px; opacity: 1; color: var(--accent); }
+
+/* Task sheet actions: one tidy panel, Delete set apart */
+.action-list { background: var(--card); border-radius: var(--radius-sm); box-shadow: var(--shadow); overflow: hidden; }
+.action-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 16px;
+  text-align: left; font-size: 16.5px; font-weight: 600; color: var(--text);
+}
+.action-list .action-row + .action-row { border-top: 1px solid var(--line); }
+.action-row .ic { width: 20px; height: 20px; color: var(--accent); }
+.action-row.good, .action-row.good .ic { color: var(--good); }
+.action-row.muted { color: var(--text-2); }
+.action-row.muted .ic { color: var(--muted); }
+.action-row.danger, .action-row.danger .ic { color: var(--danger); }
+.action-row.solo { background: var(--card); border-radius: var(--radius-sm); box-shadow: var(--shadow); justify-content: center; }
+.action-row:active { background: var(--fill); }

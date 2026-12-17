@@ -262,12 +262,14 @@ export function openTaskSheet({ id = null, date = null, defaults = {}, allowSwit
         </div>` : ''}
 
       ${t && !t.repeat && t.date && !t.done ? `
-        <button type="button" class="btn wide primary" data-act="finish">${icon('check')} ${t.date > D.todayKey() ? 'Finish task early' : 'Mark as done'}</button>
-        <button type="button" class="btn wide" data-act="push-tomorrow">Push to tomorrow</button>
-        <button type="button" class="btn wide" data-act="missed">Mark as not completed</button>` : ''}
+        <div class="action-list">
+          <button type="button" class="action-row" data-act="push-tomorrow">${icon('chev-right')}<span>Push to tomorrow</span></button>
+          <button type="button" class="action-row good" data-act="finish">${icon('check')}<span>${t.date > D.todayKey() ? 'Finish task early' : 'Mark as done'}</span></button>
+          <button type="button" class="action-row muted" data-act="missed">${icon('x')}<span>Mark as not completed</span></button>
+        </div>` : ''}
       ${pushInfo}
 
-      ${t ? `<button type="button" class="btn danger wide" data-act="delete">Delete task</button>` : ''}
+      ${t ? `<button type="button" class="action-row danger solo" data-act="delete">${icon('trash')}<span>Delete task</span></button>` : ''}
     </form>`);
 
   const form = $('#task-form');

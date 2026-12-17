@@ -322,6 +322,19 @@ export function isDoneOn(task, key) {
   return task.done;
 }
 
+// Finish a one-time task now. If it was planned for a later day, it moves to
+// today, so it's off the later day and counts on the day you actually did it.
+export function finishTask(id) {
+  const t = getTask(id);
+  if (!t || t.repeat || t.done) return;
+  const today = D.todayKey();
+  if (t.date && t.date > today) t.date = today;
+  t.done = true;
+  t.doneAt = nowISO();
+  touchProject(t.projectId);
+  save();
+}
+
 export function toggleDone(id, key) {
   const t = getTask(id);
   if (!t) return;

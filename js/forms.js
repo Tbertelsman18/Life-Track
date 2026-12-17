@@ -262,6 +262,7 @@ export function openTaskSheet({ id = null, date = null, defaults = {}, allowSwit
         </div>` : ''}
 
       ${t && !t.repeat && t.date && !t.done ? `
+        <button type="button" class="btn wide primary" data-act="finish">${icon('check')} ${t.date > D.todayKey() ? 'Finish task early' : 'Mark as done'}</button>
         <button type="button" class="btn wide" data-act="push-tomorrow">Push to tomorrow</button>
         <button type="button" class="btn wide" data-act="missed">Mark as not completed</button>` : ''}
       ${pushInfo}
@@ -389,6 +390,12 @@ export function openTaskSheet({ id = null, date = null, defaults = {}, allowSwit
       S.deleteTask(t.id);
       closeSheet();
     }
+  });
+  on('finish', () => {
+    const early = t.date > D.todayKey();
+    S.finishTask(t.id);
+    closeSheet();
+    toast(early ? 'Done early! Nice work.' : 'Done');
   });
   on('missed', () => {
     S.markMissed(t.id);

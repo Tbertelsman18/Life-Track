@@ -32,6 +32,8 @@ See README.md for the file map. Bump `VERSION` in `sw.js` and `APP_VERSION` in `
   colored stripes or colored pills, no dates). Active projects are bigger "feature" cards (folder badge, serif
   title, status underneath) so they look important; Radar and Ideas stay simple rows. No "drag to
   reorder" hint text anywhere: the owner knows how.
+- A task's edit sheet has **Finish task early** (or **Mark as done** for today/past) above Push to tomorrow:
+  it marks the task done and, if it was planned for a later day, moves it to today (`finishTask` in store.js).
 - Unfinished one-time tasks from earlier days get a "Not finished" box on today: Move to today, Not completed
   (task leaves the lists but is tracked: `missed` flag, kept for the History scorecard) or Delete.
 - **Ideas** live in Projects as a fourth segment (Active · Radar · Ideas · Done; quick-add bar at the top), kept separate from tasks. The + button is only for
